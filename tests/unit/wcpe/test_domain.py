@@ -44,6 +44,17 @@ def sample_market(scope: ContractScope = ContractScope.REGULATION_90M) -> Market
     )
 
 
+def sample_other_market() -> MarketIdentity:
+    return MarketIdentity(
+        event=sample_event(),
+        market_id="market_away_win_90m",
+        title="Away team to win in 90 minutes",
+        contract_scope=ContractScope.REGULATION_90M,
+        outcome_name="Away",
+        clob_token_id="456",
+    )
+
+
 def sample_quote() -> QuoteSnapshot:
     return QuoteSnapshot.from_clob_responses(
         snapshot_id=SNAPSHOT_ID,
@@ -53,6 +64,34 @@ def sample_quote() -> QuoteSnapshot:
         market=sample_market(),
         clob_buy_response=0.42,
         clob_sell_response=0.46,
+    )
+
+
+def sample_odds() -> OddsSnapshot:
+    return OddsSnapshot.from_quote(sample_quote())
+
+
+def sample_market_state() -> ExecutableMarketState:
+    return ExecutableMarketState(
+        snapshot_id=SNAPSHOT_ID,
+        model_version=MODEL_VERSION,
+        prediction_id=PREDICTION_ID,
+        trace_id=TRACE_ID,
+        market=sample_market(),
+        decision_eligibility=DecisionEligibility.ELIGIBLE,
+        severity=Severity.INFO,
+        odds_snapshot=sample_odds(),
+    )
+
+
+def sample_game_model_input() -> GameModelInput:
+    return GameModelInput(
+        snapshot_id=SNAPSHOT_ID,
+        model_version=MODEL_VERSION,
+        prediction_id=PREDICTION_ID,
+        trace_id=TRACE_ID,
+        event=sample_event(),
+        market_states=(sample_market_state(),),
     )
 
 
@@ -185,6 +224,157 @@ class DomainTest(unittest.TestCase):
                 severity=Severity.BLOCKING,
                 reason_codes=(ReasonCode.MR_CONSISTENCY_BLOCK,),
             )
+
+    def test_odds_snapshot_rejects_quote_with_different_snapshot_id(self) -> None:
+        quote = QuoteSnapshot.from_clob_responses(
+            snapshot_id="snapshot_different",
+            model_version=MODEL_VERSION,
+            prediction_id=PREDICTION_ID,
+            trace_id=TRACE_ID,
+            market=sample_market(),
+            clob_buy_response=0.42,
+            clob_sell_response=0.46,
+        )
+
+        with self.assertRaisesRegex(ValueError, "quote.snapshot_id"):
+            OddsSnapshot(
+                snapshot_id=SNAPSHOT_ID,
+                model_version=MODEL_VERSION,
+                prediction_id=PREDICTION_ID,
+                trace_id=TRACE_ID,
+                market=quote.market,
+                quote=quote,
+                executable_buy_price=quote.executable_buy_price,
+                executable_sell_price=quote.executable_sell_price,
+                spread=quote.spread,
+            )
+
+    def test_odds_snapshot_rejects_quote_with_different_market(self) -> None:
+        quote = sample_quote()
+
+        with self.assertRaisesRegex(ValueError, "quote.market"):
+            OddsSnapshot(
+                snapshot_id=SNAPSHOT_ID,
+                model_version=MODEL_VERSION,
+                prediction_id=PREDICTION_ID,
+                trace_id=TRACE_ID,
+                market=sample_other_market(),
+                quote=quote,
+                executable_buy_price=quote.executable_buy_price,
+                executable_sell_price=quote.executable_sell_price,
+                spread=quote.spread,
+            )
+
+    def test_executable_market_state_rejects_odds_with_different_trace_id(self) -> None:
+        quote = QuoteSnapshot.from_clob_responses(
+            snapshot_id=SNAPSHOT_ID,
+            model_version=MODEL_VERSION,
+            prediction_id=PREDICTION_ID,
+            trace_id="trace_different",
+            market=sample_market(),
+            clob_buy_response=0.42,
+            clob_sell_response=0.46,
+        )
+        odds = OddsSnapshot.from_quote(quote)
+
+        with self.assertRaisesRegex(ValueError, "odds_snapshot.trace_id"):
+            ExecutableMarketState(
+                snapshot_id=SNAPSHOT_ID,
+                model_version=MODEL_VERSION,
+                prediction_id=PREDICTION_ID,
+                trace_id=TRACE_ID,
+                market=quote.market,
+                decision_eligibility=DecisionEligibility.ELIGIBLE,
+                severity=Severity.INFO,
+                odds_snapshot=odds,
+            )
+
+    def test_executable_market_state_rejects_odds_with_different_market(self) -> None:
+        odds = sample_odds()
+
+        with self.assertRaisesRegex(ValueError, "odds_snapshot.market"):
+            ExecutableMarketState(
+                snapshot_id=SNAPSHOT_ID,
+                model_version=MODEL_VERSION,
+                prediction_id=PREDICTION_ID,
+                trace_id=TRACE_ID,
+                market=sample_other_market(),
+                decision_eligibility=DecisionEligibility.ELIGIBLE,
+                severity=Severity.INFO,
+                odds_snapshot=odds,
+            )
+
+    def test_game_model_input_rejects_market_state_with_different_event(self) -> None:
+        other_event = EventIdentity(
+            event_id="event_other",
+            slug="other-event",
+            name="Other Event",
+        )
+
+        with self.assertRaisesRegex(ValueError, r"market_states\[0\]\.market\.event"):
+            GameModelInput(
+                snapshot_id=SNAPSHOT_ID,
+                model_version=MODEL_VERSION,
+                prediction_id=PREDICTION_ID,
+                trace_id=TRACE_ID,
+                event=other_event,
+                market_states=(sample_market_state(),),
+            )
+
+    def test_game_model_input_rejects_market_state_with_different_prediction_id(self) -> None:
+        state = ExecutableMarketState(
+            snapshot_id=SNAPSHOT_ID,
+            model_version=MODEL_VERSION,
+            prediction_id="prediction_different",
+            trace_id=TRACE_ID,
+            market=sample_market(),
+            decision_eligibility=DecisionEligibility.ELIGIBLE,
+            severity=Severity.INFO,
+        )
+
+        with self.assertRaisesRegex(ValueError, r"market_states\[0\]\.prediction_id"):
+            GameModelInput(
+                snapshot_id=SNAPSHOT_ID,
+                model_version=MODEL_VERSION,
+                prediction_id=PREDICTION_ID,
+                trace_id=TRACE_ID,
+                event=sample_event(),
+                market_states=(state,),
+            )
+
+    def test_game_model_state_rejects_model_input_with_different_snapshot_id(self) -> None:
+        model_input = GameModelInput(
+            snapshot_id="snapshot_different",
+            model_version=MODEL_VERSION,
+            prediction_id=PREDICTION_ID,
+            trace_id=TRACE_ID,
+            event=sample_event(),
+        )
+
+        with self.assertRaisesRegex(ValueError, "model_input.snapshot_id"):
+            GameModelState(
+                snapshot_id=SNAPSHOT_ID,
+                model_version=MODEL_VERSION,
+                prediction_id=PREDICTION_ID,
+                trace_id=TRACE_ID,
+                model_input=model_input,
+                decision_eligibility=DecisionEligibility.ELIGIBLE,
+                severity=Severity.INFO,
+            )
+
+    def test_matching_nested_objects_can_be_created(self) -> None:
+        model_input = sample_game_model_input()
+        state = GameModelState(
+            snapshot_id=SNAPSHOT_ID,
+            model_version=MODEL_VERSION,
+            prediction_id=PREDICTION_ID,
+            trace_id=TRACE_ID,
+            model_input=model_input,
+            decision_eligibility=DecisionEligibility.ELIGIBLE,
+            severity=Severity.INFO,
+        )
+
+        self.assertEqual(state.model_input, model_input)
 
     def test_game_model_error_band_order_is_validated(self) -> None:
         model_input = GameModelInput(

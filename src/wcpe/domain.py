@@ -146,6 +146,38 @@ def _same_optional_float(left: float | None, right: float | None) -> bool:
     return abs(left - right) <= NUMERIC_TOLERANCE
 
 
+def _validate_matching_field(
+    parent: Any,
+    child: Any,
+    parent_name: str,
+    child_name: str,
+    field_name: str,
+) -> None:
+    if getattr(parent, field_name) != getattr(child, field_name):
+        raise ValueError(f"{child_name}.{field_name} must match {parent_name}.{field_name}")
+
+
+def _validate_matching_value(
+    parent_value: Any,
+    child_value: Any,
+    parent_field: str,
+    child_field: str,
+) -> None:
+    if parent_value != child_value:
+        raise ValueError(f"{child_field} must match {parent_field}")
+
+
+def _validate_matching_fields(
+    parent: Any,
+    child: Any,
+    parent_name: str,
+    child_name: str,
+    field_names: tuple[str, ...],
+) -> None:
+    for field_name in field_names:
+        _validate_matching_field(parent, child, parent_name, child_name, field_name)
+
+
 @dataclass(frozen=True)
 class EventIdentity:
     event_id: str
@@ -282,8 +314,13 @@ class OddsSnapshot:
         _validate_trace_fields(self.snapshot_id, self.model_version, self.prediction_id, self.trace_id)
         _require_type(self.market, MarketIdentity, "market")
         _require_type(self.quote, QuoteSnapshot, "quote")
-        if self.quote.market != self.market:
-            raise ValueError("quote.market must match odds market")
+        _validate_matching_fields(
+            self,
+            self.quote,
+            "odds_snapshot",
+            "quote",
+            ("snapshot_id", "model_version", "prediction_id", "trace_id", "market"),
+        )
 
         object.__setattr__(
             self,
@@ -329,6 +366,13 @@ class ExecutableMarketState:
         object.__setattr__(self, "severity", _coerce_enum(Severity, self.severity, "severity"))
         if self.odds_snapshot is not None:
             _require_type(self.odds_snapshot, OddsSnapshot, "odds_snapshot")
+            _validate_matching_fields(
+                self,
+                self.odds_snapshot,
+                "executable_market_state",
+                "odds_snapshot",
+                ("snapshot_id", "model_version", "prediction_id", "trace_id", "market"),
+            )
         reason_codes = tuple(
             _coerce_enum(ReasonCode, code, "reason_codes")
             for code in _as_tuple(self.reason_codes, "reason_codes")
@@ -381,8 +425,22 @@ class GameModelInput:
         market_states = _as_tuple(self.market_states, "market_states")
         modifiers = _as_tuple(self.modifiers, "modifiers")
         assumptions = _as_tuple(self.assumptions, "assumptions")
-        for state in market_states:
+        for index, state in enumerate(market_states):
             _require_type(state, ExecutableMarketState, "market_states")
+            state_name = f"market_states[{index}]"
+            _validate_matching_fields(
+                self,
+                state,
+                "game_model_input",
+                state_name,
+                ("snapshot_id", "model_version", "prediction_id", "trace_id"),
+            )
+            _validate_matching_value(
+                self.event,
+                state.market.event,
+                "game_model_input.event",
+                f"{state_name}.market.event",
+            )
         for modifier in modifiers:
             _require_type(modifier, Modifier, "modifiers")
         for assumption in assumptions:
@@ -410,6 +468,13 @@ class GameModelState:
     def __post_init__(self) -> None:
         _validate_trace_fields(self.snapshot_id, self.model_version, self.prediction_id, self.trace_id)
         _require_type(self.model_input, GameModelInput, "model_input")
+        _validate_matching_fields(
+            self,
+            self.model_input,
+            "game_model_state",
+            "model_input",
+            ("snapshot_id", "model_version", "prediction_id", "trace_id"),
+        )
         object.__setattr__(
             self,
             "decision_eligibility",
