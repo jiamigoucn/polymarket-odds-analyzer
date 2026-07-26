@@ -1,0 +1,66 @@
+"""Shared WCPE Core MVP domain foundation."""
+
+from .constants import (
+    INITIAL_MAX_GOALS,
+    MAX_LAMBDA,
+    MIN_LAMBDA,
+    MODEL_VERSION,
+    NUMERIC_TOLERANCE,
+    SCORE_MATRIX_MIN_MASS,
+)
+from .domain import (
+    ContractScope,
+    DecisionEligibility,
+    EventIdentity,
+    ExecutableMarketState,
+    GameModelInput,
+    GameModelState,
+    MarketIdentity,
+    Modifier,
+    OddsSnapshot,
+    QuoteSnapshot,
+    ReasonCode,
+    Severity,
+    validate_probability_price,
+)
+from .ids import (
+    canonical_json,
+    make_prediction_id,
+    make_snapshot_id,
+    make_trace_id,
+    validate_prediction_id,
+    validate_snapshot_id,
+    validate_trace_id,
+)
+from .serialization import to_json_safe, to_stable_json
+
+__all__ = [
+    "INITIAL_MAX_GOALS",
+    "MAX_LAMBDA",
+    "MIN_LAMBDA",
+    "MODEL_VERSION",
+    "NUMERIC_TOLERANCE",
+    "SCORE_MATRIX_MIN_MASS",
+    "ContractScope",
+    "DecisionEligibility",
+    "EventIdentity",
+    "ExecutableMarketState",
+    "GameModelInput",
+    "GameModelState",
+    "MarketIdentity",
+    "Modifier",
+    "OddsSnapshot",
+    "QuoteSnapshot",
+    "ReasonCode",
+    "Severity",
+    "validate_probability_price",
+    "canonical_json",
+    "make_prediction_id",
+    "make_snapshot_id",
+    "make_trace_id",
+    "validate_prediction_id",
+    "validate_snapshot_id",
+    "validate_trace_id",
+    "to_json_safe",
+    "to_stable_json",
+]
