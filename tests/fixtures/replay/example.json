@@ -1,0 +1,83 @@
+{
+  "fixture_version": "wcpe-replay-fixture-0.1",
+  "snapshot_id": "snapshot_0123456789abcdef0123456789abcdef",
+  "model_version": "wcpe-core-mvp-0.1",
+  "prediction_id": "prediction_0123456789abcdef0123456789abcdef",
+  "trace_id": "trace_0123456789abcdef0123456789abcdef",
+  "snapshot_at": "2026-07-26T00:00:00Z",
+  "event": {
+    "event_id": "event_world_cup_final",
+    "slug": "world-cup-final",
+    "name": "World Cup Final",
+    "observed_at": "2026-07-25T22:00:00Z"
+  },
+  "markets": [
+    {
+      "market_id": "market_home_win_90m",
+      "title": "Home team to win in 90 minutes",
+      "contract_scope": "REGULATION_90M",
+      "outcome_name": "Home",
+      "clob_token_id": "token_home_win_90m",
+      "line": null,
+      "observed_at": "2026-07-25T22:05:00Z"
+    },
+    {
+      "market_id": "market_total_25_90m",
+      "title": "Total goals over 2.5 in 90 minutes",
+      "contract_scope": "TOTALS_90M",
+      "outcome_name": "Over",
+      "clob_token_id": "token_total_25_90m",
+      "line": 2.5,
+      "observed_at": "2026-07-25T22:06:00Z"
+    }
+  ],
+  "quotes": [
+    {
+      "market_id": "market_home_win_90m",
+      "best_bid": 0.42,
+      "best_ask": 0.46,
+      "observed_at": "2026-07-25T22:10:00Z",
+      "source": "fixture"
+    },
+    {
+      "market_id": "market_total_25_90m",
+      "best_bid": null,
+      "best_ask": 0.55,
+      "observed_at": "2026-07-25T22:11:00Z"
+    }
+  ],
+  "modifiers": [
+    {
+      "modifier_id": "mod_lineup_home_1",
+      "feature_id": "lineup",
+      "target": "home_lambda",
+      "delta": 0.1,
+      "uncertainty": 0.02,
+      "source_id": "source_lineup_report_1",
+      "timestamp": "2026-07-25T21:30:00Z",
+      "observed_at": "2026-07-25T21:45:00Z",
+      "available_at": "2026-07-25T22:00:00Z",
+      "status": "ACTIVE",
+      "deduplication_key": "lineup:home:starter-a"
+    },
+    {
+      "modifier_id": "mod_lineup_home_1_duplicate_fact",
+      "feature_id": "player",
+      "target": "home_lambda",
+      "delta": 0.05,
+      "uncertainty": 0.03,
+      "source_id": "source_lineup_report_1",
+      "timestamp": "2026-07-25T21:30:00Z",
+      "observed_at": "2026-07-25T21:50:00Z",
+      "available_at": "2026-07-25T22:05:00Z",
+      "status": "ACTIVE",
+      "deduplication_key": "lineup:home:starter-a"
+    }
+  ],
+  "source_metadata": {
+    "source_id": "fixture:world-cup-final:v1",
+    "created_by": "manual_fixture",
+    "created_at": "2026-07-27T00:00:00Z",
+    "notes": "Static replay fixture. No live API calls."
+  }
+}
